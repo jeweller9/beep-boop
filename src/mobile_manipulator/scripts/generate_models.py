@@ -273,6 +273,14 @@ def main():
             sub(plugin, "odom_topic", "/base/odometry")
             sub(plugin, "tf_topic", "/base/gz_pose_unused")
         if name == "ArduPilotPlugin":
+            # Plugin pose values are parsed as radians.
+            for tag, value in (
+                ("modelXYZToAirplaneXForwardZDown", "0 0 0 3.141592653589793 0 0"),
+                ("gazeboXYZToNED", "0 0 0 3.141592653589793 0 1.570796326794897"),
+            ):
+                item = plugin.find(tag)
+                item.attrib.clear()
+                item.text = value
             for control in plugin.findall("control"):
                 control.find("cmd_max").text = "1.0"
                 control.find("cmd_min").text = "-1.0"
