@@ -1,0 +1,6 @@
+Starting >>> basic_robot
+Finished <<< basic_robot [0.43s]
+Starting >>> mobile_manipulator
+Finished <<< mobile_manipulator [0.54s]
+
+Summary: 2 packages finished [1.09s]
