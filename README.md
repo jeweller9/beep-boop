@@ -167,3 +167,9 @@ python3 -m unittest discover -s src/mobile_manipulator/test -v
 В контейнере Ubuntu 22.04 ARM64 с ROS 2 Humble и CMake 3.22.1 успешно выполнена сборка двух пакетов командой `colcon build --symlink-install --cmake-args -DBUILD_TESTING=OFF`. В контейнере прошли все восемь структурных и кинематических тестов через Python unittest. Обнаружение пакетов и установка пакета `mobile_manipulator` проверены.
 
 Совместный запуск Gazebo Harmonic, ROS 2 Humble и ArduPilot SITL проверен без графического интерфейса. Проверены движение базы и руки, одометрия, контроллер и TF. Результаты и ограничения приведены в [отчёте проверки](docs/VERIFICATION.md). Исходные материалы сохранены в `docs/UPSTREAM.md`.
+
+## Демонстрация и результаты
+
+[Видео Gazebo и RViz2](docs/demo.mp4) · [Отчёт проверки](docs/VERIFICATION.md)
+
+Видео записано при управлении через MAVLink. Отдельная проверка консоли MAVProxy описана в отчёте.
