@@ -45,6 +45,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
+      Target Frame: base_link
       Distance: 1.5
       Pitch: 0.45
       Yaw: 0.8

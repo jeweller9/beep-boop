@@ -30,32 +30,27 @@ Git-пакет содержит историю локального репози
 Целевая среда — Ubuntu 22.04, ROS 2 Humble и Gazebo Harmonic. Нужны графическая сессия для Gazebo, RViz2 и окон MAVProxy. Для запуска сервера без графики предусмотрены параметры ниже.
 
 1. Установите ROS 2 Humble Desktop и инструменты сборки по [инструкции ROS](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html).
-2. Установите Gazebo Harmonic и совместимый мост по [инструкции Gazebo для Humble](https://gazebosim.org/docs/harmonic/ros_installation/). Для настроенного репозитория пакетов:
+2. Установите Gazebo Harmonic по [инструкции Gazebo для Humble](https://gazebosim.org/docs/harmonic/ros_installation/). Для сборки из исходников, в том числе на ARM64, установите зависимости после подключения репозиториев ROS и Gazebo
 
    ```bash
    sudo apt update
-   sudo apt install gz-harmonic ros-humble-ros-gzharmonic \
-     ros-humble-ros-gzharmonic-bridge libgz-sim8-dev rapidjson-dev \
-     libopencv-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+   sudo apt install gz-harmonic libgz-sim8-dev rapidjson-dev libopencv-dev \
+     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libgflags-dev \
+     ros-humble-ros2-control ros-humble-ros2-controllers ros-humble-robot-state-publisher \
+     ros-humble-ros2controlcli ros-humble-xacro ros-humble-gps-msgs \
+     ros-humble-marine-acoustic-msgs ros-humble-actuator-msgs ros-humble-vision-msgs \
+     ros-humble-tf2-msgs ros-humble-yaml-cpp-vendor \
      python3-colcon-common-extensions python3-rosdep python3-pytest
    ```
 
-3. Для сочетания Humble + Harmonic соберите `gz_ros2_control` из исходников. Установите [правила rosdep для Gazebo](https://github.com/osrf/osrf-rosdep) и обновите rosdep. Если rosdep ещё не инициализирован, сначала выполните `sudo rosdep init`. Затем
+3. Из корня проекта соберите мост и плагин управления
 
    ```bash
-   source /opt/ros/humble/setup.bash
-   export GZ_VERSION=harmonic
    export GZ_CONTROL_WS="$HOME/gz_control_ws"
-   mkdir -p "$GZ_CONTROL_WS/src"
-   git clone --branch humble https://github.com/ros-controls/gz_ros2_control.git "$GZ_CONTROL_WS/src/gz_ros2_control"
-   git -C "$GZ_CONTROL_WS/src/gz_ros2_control" checkout a24f1244a251c72aa74e097ac4631e1c3609a5f2
-   rosdep update
-   rosdep install --from-paths "$GZ_CONTROL_WS/src" --ignore-src --rosdistro humble \
-     --skip-keys="ros_gz_bridge ros_gz_sim" -r -y
-   cd "$GZ_CONTROL_WS"
-   colcon build --symlink-install
-   source install/setup.bash
+   ./build-gazebo-overlay.sh
    ```
+
+   Скрипт закрепляет версии исходников и ограничивает параллелизм для машин с небольшим объёмом памяти. Для другого каталога задайте `GZ_CONTROL_WS` перед запуском.
 
 ## Сборка
 
@@ -171,4 +166,4 @@ python3 -m unittest discover -s src/mobile_manipulator/test -v
 
 В контейнере Ubuntu 22.04 ARM64 с ROS 2 Humble и CMake 3.22.1 успешно выполнена сборка двух пакетов командой `colcon build --symlink-install --cmake-args -DBUILD_TESTING=OFF`. В контейнере прошли все восемь структурных и кинематических тестов через Python unittest. Обнаружение пакетов и установка пакета `mobile_manipulator` проверены.
 
-Совместный запуск Gazebo, ArduPilot SITL и RViz2 пока не проверен. Для подтверждения физической устойчивости и двух контуров управления выполните демонстрацию на целевой среде. Исходные материалы и сведения об источниках сохранены в `docs/UPSTREAM.md`.
+Совместный запуск Gazebo Harmonic, ROS 2 Humble и ArduPilot SITL проверен без графического интерфейса. Проверены движение базы и руки, одометрия, контроллер и TF. Результаты и ограничения приведены в [отчёте проверки](docs/VERIFICATION.md). Исходные материалы сохранены в `docs/UPSTREAM.md`.
