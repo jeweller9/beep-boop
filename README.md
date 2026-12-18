@@ -1,89 +1,174 @@
-# ROS2 Workspace
+# Мобильный манипулятор в Gazebo
 
-Collection of packages from ROS2 For Beginners course.
+Лабораторный стенд НИУ ВШЭ. Колёсная база Wild Thumper управляется ArduPilot Rover SITL через MAVProxy, а шесть суставов PUMA 560 — через ROS 2 и `ros2_control`. Gazebo Sim моделирует единый объект, RViz2 показывает его положение и дерево TF.
 
-## ROS2 Setup
+## Состав проекта
 
-Compatible with Ubuntu 22.04 and ROS2 Humble Hawksbill. 
+- `src/mobile_manipulator/models/mobile_manipulator.sdf` — физическая модель Gazebo с фиксированным креплением манипулятора.
+- `src/mobile_manipulator/models/mobile_manipulator.urdf` — описание той же кинематики для ROS 2.
+- `src/mobile_manipulator/launch/lab.launch.py` — Gazebo, мосты, TF, контроллер руки и RViz2.
+- `src/mobile_manipulator/config/` — настройки контроллера и моста.
+- `sitl-start.sh` и `wildthumper.parm` — запуск и параметры SITL.
+- `docs/ASSESSMENT.md` — соответствие критериям и порядок демонстрации.
 
-### Add Repository
+Исходная база проекта — [asmaslov/ros2_ws](https://github.com/asmaslov/ros2_ws), снимок `1272d3ba9aa9325b5fa7db937400a5adbce5dc6e`. Модели и сетки взяты из `basic_robot`. Манипулятор масштабирован до 22% исходных линейных размеров, масса — до 2,5%, тензоры инерции пересчитаны. Это учебная модель, размеры и массы требуют экспериментальной калибровки.
 
-    sudo apt install software-properties-common
-    sudo add-apt-repository universe
-    sudo apt update && sudo apt install curl -y
-    sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
-    sudo apt update
-    sudo apt upgrade
+## Получение репозитория из Git-пакета
 
- 
-### Install ROS2 Humble Hawksbill
+Если проект получен как `mobile-manipulator.bundle`, создайте рабочую копию
 
-    sudo apt install ros-humble-desktop ros-dev-tools
+```bash
+git clone mobile-manipulator.bundle ros2_ws
+cd ros2_ws
+git submodule update --init --recursive
+```
 
-### Add to ~/.bashrc
+Git-пакет содержит историю локального репозитория и ссылки на закреплённые версии подмодулей. ZIP содержит снимок файлов без истории Git.
 
-    # ROS
-    source /opt/ros/humble/setup.bash
-    source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
+## Среда
 
-## Build
+Целевая среда — Ubuntu 22.04, ROS 2 Humble и Gazebo Harmonic. Нужны графическая сессия для Gazebo, RViz2 и окон MAVProxy. Для запуска сервера без графики предусмотрены параметры ниже.
 
-### Build all workspace packages or only one of them
+1. Установите ROS 2 Humble Desktop и инструменты сборки по [инструкции ROS](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html).
+2. Установите Gazebo Harmonic и совместимый мост по [инструкции Gazebo для Humble](https://gazebosim.org/docs/harmonic/ros_installation/). Для настроенного репозитория пакетов:
 
-    colcon build
+   ```bash
+   sudo apt update
+   sudo apt install gz-harmonic ros-humble-ros-gzharmonic \
+     ros-humble-ros-gzharmonic-bridge libgz-sim8-dev rapidjson-dev \
+     libopencv-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+     python3-colcon-common-extensions python3-rosdep python3-pytest
+   ```
 
-    colcon build --packages-select my_robot_interfaces
-    colcon build --packages-select my_robot_bringup
-    colcon build --packages-select my_cpp_pkg
-    colcon build --packages-select my_py_pkg --symlink-install
-    colcon build --packages-select basic_robot --symlink-install
+3. Для сочетания Humble + Harmonic соберите `gz_ros2_control` из исходников. Установите [правила rosdep для Gazebo](https://github.com/osrf/osrf-rosdep) и обновите rosdep. Если rosdep ещё не инициализирован, сначала выполните `sudo rosdep init`. Затем
 
-#### Build ArduPilot-Gazebo from sources
+   ```bash
+   source /opt/ros/humble/setup.bash
+   export GZ_VERSION=harmonic
+   export GZ_CONTROL_WS="$HOME/gz_control_ws"
+   mkdir -p "$GZ_CONTROL_WS/src"
+   git clone --branch humble https://github.com/ros-controls/gz_ros2_control.git "$GZ_CONTROL_WS/src/gz_ros2_control"
+   git -C "$GZ_CONTROL_WS/src/gz_ros2_control" checkout a24f1244a251c72aa74e097ac4631e1c3609a5f2
+   rosdep update
+   rosdep install --from-paths "$GZ_CONTROL_WS/src" --ignore-src --rosdistro humble \
+     --skip-keys="ros_gz_bridge ros_gz_sim" -r -y
+   cd "$GZ_CONTROL_WS"
+   colcon build --symlink-install
+   source install/setup.bash
+   ```
 
-    (cd ./3rdparty/ardupilot_gazebo && mkdir -p build && cd build && cmake .. -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_POLICY_VERSION_MINIMUM=3.5 && make -j4)
+## Сборка
 
-### Add executable to path
+В корне репозитория:
 
-    source ./install/local_setup.bash
+```bash
+git submodule update --init --recursive
+export GZ_CONTROL_WS="$HOME/gz_control_ws"
+source /opt/ros/humble/setup.bash
+source "$GZ_CONTROL_WS/install/setup.bash"
+export GZ_VERSION=harmonic
+rosdep install --from-paths src/basic_robot src/mobile_manipulator --ignore-src \
+  --rosdistro humble --skip-keys="ros_gz_bridge ros_gz_sim gz_ros2_control" -r -y
 
-### Run packages individually
+cmake -S 3rdparty/ardupilot_gazebo -B 3rdparty/ardupilot_gazebo/build \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build 3rdparty/ardupilot_gazebo/build -j4
+./build-packages.sh
+```
 
-    ros2 run my_cpp_pkg cpp_node
-    ros2 run my_cpp_pkg robot_news_station
-    ros2 run my_cpp_pkg smartphone
-    ros2 run my_cpp_pkg number_publisher
-    ros2 run my_cpp_pkg number_counter
-    ros2 run my_cpp_pkg add_two_ints_server
-    ros2 run my_cpp_pkg add_two_ints_client_no_oop
-    ros2 run my_cpp_pkg add_two_ints_client
-    ros2 run my_cpp_pkg number_counter_reset_caller
-    ros2 run my_cpp_pkg hw_status_publisher
-    ros2 run my_cpp_pkg battery
-    ros2 run my_cpp_pkg led_panel
+Для SITL установите зависимости ArduPilot и MAVProxy по [инструкции ArduPilot](https://ardupilot.org/dev/docs/building-setup-linux.html). В частности, `mavproxy.py` должен находиться в `PATH`. Первую сборку Rover можно выполнить заранее
 
-    ros2 run my_py_pkg py_node
-    ros2 run my_py_pkg robot_news_station
-    ros2 run my_py_pkg smartphone
-    ros2 run my_py_pkg number_publisher
-    ros2 run my_py_pkg number_counter
-    ros2 run my_py_pkg add_two_ints_server
-    ros2 run my_py_pkg add_two_ints_client_no_oop
-    ros2 run my_py_pkg add_two_ints_client
-    ros2 run my_py_pkg number_counter_reset_caller
-    ros2 run my_py_pkg hw_status_publisher
-    ros2 run my_py_pkg battery
-    ros2 run my_py_pkg led_panel
+```bash
+cd 3rdparty/ardupilot
+./waf configure --board sitl
+./waf rover
+cd ../..
+```
 
-### Launch
+Если каталог `gz_control_ws` находится в другом месте, задайте `GZ_CONTROL_WS` в каждом терминале. `env.bash` подключает ROS, overlay при заданном `GZ_CONTROL_WS` и собранный стенд, а также задаёт путь к плагину ArduPilot.
 
-    ros2 launch my_robot_bringup robot_news_station.launch.py
-    ros2 launch my_robot_bringup number_app.launch.py
+Обычная команда `colcon build` собирает пакеты стенда. Четыре несвязанных учебных пакета исходного репозитория сохранены с `COLCON_IGNORE`. Для их отдельной сборки удалите соответствующие маркеры.
 
-# Debug
+## Запуск
 
-    gz topic -e -t /world/default/pose/info -n 1 | grep -A 12 'name: "Puma560"'
+Из корня репозитория в первом терминале
 
-    gz service -s /world/empty/set_pose \
-    --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 1000 \
-    --req 'name: "Puma560", position: {x: 1.0, y: 0.5, z: 0.0}'
+```bash
+export GZ_CONTROL_WS="$HOME/gz_control_ws"
+source env.bash
+ros2 launch mobile_manipulator lab.launch.py
+```
+
+Во втором терминале из корня репозитория
+
+```bash
+./sitl-start.sh
+```
+
+Дождитесь подключения SITL и активации `arm_controller`. Gazebo работает в режиме lockstep и может ждать SITL. При первом запуске сборка ArduPilot занимает некоторое время. Если spawner завершился по тайм-ауту, после запуска SITL повторите
+
+```bash
+ros2 run controller_manager spawner arm_controller --controller-manager /controller_manager
+```
+
+Для запуска без окон Gazebo и RViz2 используйте `ros2 launch mobile_manipulator lab.launch.py headless:=true rviz:=false`. Для MAVProxy без окон задайте `SITL_HEADLESS=1 ./sitl-start.sh`.
+
+## Демонстрация
+
+В MAVProxy дождитесь готовности SITL, затем введите
+
+```text
+mode manual
+arm throttle
+rc 1 1500
+rc 3 1550
+```
+
+Пока база движется, в третьем терминале из корня проекта запустите
+
+```bash
+export GZ_CONTROL_WS="$HOME/gz_control_ws"
+source env.bash
+ros2 run mobile_manipulator arm_demo
+```
+
+Манипулятор выполнит плавный цикл по `j1` и `j6` и вернётся в нулевое положение. В MAVProxy остановите базу командой `rc 3 1500`, затем выполните `disarm`. В Gazebo и RViz2 наблюдайте движение, в ROS проверьте
+
+```bash
+ros2 run mobile_manipulator check_live
+ros2 control list_controllers
+ros2 topic echo /joint_states --once
+ros2 run tf2_ros tf2_echo odom arm_link7
+```
+
+Для демонстрации запишите экран с Gazebo, RViz2 и терминалами MAVProxy и ROS 2. Покажите одновременное движение базы и руки, обновление TF и остановку.
+
+## Проверки
+
+Без ROS 2 можно выполнить структурные проверки
+
+```bash
+python3 -m unittest discover -s src/mobile_manipulator/test -v
+```
+
+После сборки в ROS 2
+
+```bash
+colcon test --packages-select mobile_manipulator
+colcon test-result --verbose
+```
+
+Генератор моделей использует исходные SDF и Xacro из `basic_robot`. Готовые модели уже включены в репозиторий. Для регенерации из корня проекта установите `xacro` в выбранное Python-окружение и выполните
+
+```bash
+python3 src/mobile_manipulator/scripts/generate_models.py
+python3 -m unittest discover -s src/mobile_manipulator/test -v
+```
+
+Проверки модели охватывают дерево связей, совпадение кадров SDF и URDF в нулевой конфигурации, положительную определённость тензоров инерции, наличие сеток, пределы суставов и консервативную проверку пересечений коллизионных объёмов в нулевой конфигурации. Эти проверки не заменяют испытание физики в Gazebo.
+
+## Статус проверки
+
+Локально пройдены восемь структурных и кинематических тестов. URDF также разобран независимым Python-парсером. Команда `colcon list` обнаружила оба пакета стенда как `ament_cmake`. Полная сборка `colcon` и совместный запуск Gazebo/SITL в среде подготовки не выполнялись из-за отсутствия ROS 2 и работающего Linux-контейнера. Физическую устойчивость и одновременное движение необходимо подтвердить на целевой Ubuntu перед сдачей.
+
+Исходные учебные материалы и история снимка сохранены. Сведения об источниках приведены в `docs/UPSTREAM.md`.

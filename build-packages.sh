@@ -1,12 +1,9 @@
-#!/bin/bash
-
-colcon list
-
-case $1 in
-  -q|--quick)
-    colcon build --event-handlers console_direct+ --packages-select basic_robot --symlink-install
-    ;;
-  *)
-    colcon build --event-handlers console_direct+ --symlink-install
-    ;;
-esac
+#!/usr/bin/env bash
+set -eo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+source /opt/ros/humble/setup.bash
+if [[ -n "${GZ_CONTROL_WS:-}" ]]; then
+  source "$GZ_CONTROL_WS/install/setup.bash"
+fi
+colcon build --symlink-install "$@"
