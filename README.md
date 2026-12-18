@@ -1,10 +1,10 @@
 # Мобильный манипулятор
 
-Учебный стенд объединяет платформу Wild Thumper и манипулятор PUMA 560 в Gazebo. База управляется через ArduPilot SITL и MAVProxy, рука — через ROS 2 и ros2_control. RViz2 отображает модель и TF.
+Объединение платформы Wild Thumper и манипулятора PUMA 560 в Gazebo. База управляется через ArduPilot SITL и MAVProxy, рука — через ROS 2 и ros2_control. RViz2 отображает модель и TF.
 
 ## Сборка
 
-Среда — Ubuntu 22.04, ROS 2 Humble и Gazebo Harmonic. Установка зависимостей описана в [инструкции](docs/SETUP.md).
+Среда Ubuntu 22.04, ROS 2 Humble и Gazebo Harmonic. Установка зависимостей описана в [инструкции](docs/SETUP.md).
 
 После установки зависимостей из корня проекта
 
@@ -60,4 +60,4 @@ colcon test --packages-select mobile_manipulator
 colcon test-result --verbose
 ```
 
-[Видео](docs/demo.mp4) · [Результаты проверки](docs/VERIFICATION.md) · [Критерии](docs/ASSESSMENT.md) · [Источники](docs/UPSTREAM.md)
+[Видео](docs/demo.mp4) · [Результаты проверки](docs/VERIFICATION.md) 
